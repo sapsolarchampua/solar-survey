@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PM Surya Ghar | Solar Installation &amp; Photo Tracker</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS (xlsx) for Direct Excel Import/Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- JSZip for Bulk Photo ZIP Download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+        .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .glass-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #334155 100%);
+        }
+        .modal-backdrop {
+            background-color: rgba(15, 23, 42, 0.68);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ============================================================ -->
+    <!-- 1. STRICT LOGIN GATE (Full Screen)                           -->
+    <!-- ============================================================ -->
+    <div id="loginGate" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+            <!-- Header -->
+            <div class="glass-header text-white p-6 text-center space-y-2">
+                <div class="w-14 h-14 mx-auto bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl flex items-center justify-center shadow-lg">
+                    <i data-lucide="sun" class="w-8 h-8 text-slate-950"></i>
+                </div>
+                <h1 class="text-xl font-extrabold tracking-tight">PM Surya Ghar Tracker</h1>
+                <p class="text-xs text-slate-300">Inverter, Panel Serial &amp; Geo-Photo Portal</p>
+            </div>
+
+            <!-- Role Tabs -->
+            <div class="grid grid-cols-2 bg-slate-100 p-1.5 m-5 rounded-2xl">
+                <button id="loginTabAdmin" onclick="switchLoginTab('admin')" class="py-2.5 text-sm font-bold rounded-xl bg-white text-slate-900 shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-amber-600"></i> Admin
+                </button>
+                <button id="loginTabTech" onclick="switchLoginTab('tech')" class="py-2.5 text-sm font-bold rounded-xl text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5">
+                    <i data-lucide="hard-hat" class="w-4 h-4"></i> Technician
+                </button>
+            </div>
+
+            <!-- Admin Login Form -->
+            <div id="adminLoginForm" class="px-6 pb-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Admin PIN / Password</label>
+                    <input type="password" id="adminPinInput" placeholder="Enter Admin PIN" onkeydown="if(event.key==='Enter') handleAdminLogin()" class="w-full px-4 py-3 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500">
+                    <p class="text-[11px] text-slate-400 mt-1.5">Default Admin PIN: <span class="font-mono font-semibold text-slate-600">admin123</span> (can be changed in Settings)</p>
+                </div>
+                <button onclick="handleAdminLogin()" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl shadow-md transition cursor-pointer flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i> Login to Admin Panel
+                </button>
+            </div>
+
+            <!-- Technician Login Form -->
+            <div id="techLoginForm" class="hidden px-6 pb-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Technician ID / Mobile Number</label>
+                    <input type="text" id="techIdInput" placeholder="Enter your ID or Mobile" class="w-full px-4 py-3 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">4-Digit PIN</label>
+                    <input type="password" id="techPinInput" maxlength="6" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') handleTechLogin()" class="w-full px-4 py-3 text-sm tracking-widest border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500">
+                </div>
+                <button onclick="handleTechLogin()" class="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm rounded-xl shadow-md transition cursor-pointer flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i> Login as Technician
+                </button>
+                <p id="techLoginHint" class="text-[11px] text-center text-slate-400">Use the ID/Mobile &amp; PIN assigned by your Admin.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 2. TOP HEADER (Strict Role Separation - No Tech->Admin Switch)-->
+    <!-- ============================================================ -->
+    <header id="appHeader" class="hidden glass-header text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-br from-amber-400 to-orange-500 p-2 rounded-xl shadow-md">
+                    <i data-lucide="sun" class="w-5 h-5 text-slate-950"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight flex items-center gap-2">
+                        PM Surya Ghar Tracker
+                        <span id="headerRoleBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">ADMIN</span>
+                    </h1>
+                    <p id="headerSubText" class="text-[11px] text-slate-300">Direct Excel Sync &bull; Inverter &amp; Panel Photos</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 self-end sm:self-auto">
+                <button id="btnAdminSettings" onclick="openSettingsModal()" class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 flex items-center gap-1.5 transition cursor-pointer">
+                    <i data-lucide="settings" class="w-3.5 h-3.5"></i> Settings
+                </button>
+                <button onclick="logout()" class="px-3.5 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Logout
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============================================================ -->
+    <!-- 3. ADMIN PANEL VIEW                                          -->
+    <!-- ============================================================ -->
+    <main id="adminView" class="hidden flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+        <!-- Admin Toolbar -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="setAdminTab('table')" id="tabTable" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white flex items-center gap-2 transition cursor-pointer">
+                    <i data-lucide="table" class="w-4 h-4"></i> Table &amp; Allotment
+                </button>
+                <button onclick="setAdminTab('gallery')" id="tabGallery" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-2 transition cursor-pointer">
+                    <i data-lucide="images" class="w-4 h-4"></i> Photo Gallery
+                    <span id="galleryCountBadge" class="ml-0.5 px-2 py-0.5 text-[11px] rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+                </button>
+                <button onclick="openTechManagerModal()" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-1.5 transition cursor-pointer">
+                    <i data-lucide="users" class="w-4 h-4"></i> Technicians
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="hidden" onchange="handleExcelImport(event)">
+                <button onclick="document.getElementById('excelFileInput').click()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                    <i data-lucide="file-up" class="w-4 h-4"></i> Upload Excel (.xlsx)
+                </button>
+                <button onclick="exportUpdatedExcel()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Excel (.xlsx)
+                </button>
+                <button onclick="downloadAllPhotosZIP()" id="btnDownloadZip" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                    <i data-lucide="folder-down" class="w-4 h-4"></i> Download All Photos (ZIP)
+                </button>
+            </div>
+        </div>
+
+        <!-- KPI Summary -->
+        <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Consumers</p>
+                    <h3 class="text-2xl font-extrabold text-slate-900 mt-0.5" id="kpiTotal">0</h3>
+                </div>
+                <div class="p-2.5 bg-slate-100 text-slate-700 rounded-xl"><i data-lucide="database" class="w-5 h-5"></i></div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Allotted</p>
+                    <h3 class="text-2xl font-extrabold text-blue-600 mt-0.5" id="kpiAllotted">0</h3>
+                </div>
+                <div class="p-2.5 bg-blue-50 text-blue-600 rounded-xl"><i data-lucide="user-check" class="w-5 h-5"></i></div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Pending</p>
+                    <h3 class="text-2xl font-extrabold text-rose-600 mt-0.5" id="kpiPending">0</h3>
+                </div>
+                <div class="p-2.5 bg-rose-50 text-rose-600 rounded-xl"><i data-lucide="clock" class="w-5 h-5"></i></div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Submitted</p>
+                    <h3 class="text-2xl font-extrabold text-amber-600 mt-0.5" id="kpiSubmitted">0</h3>
+                </div>
+                <div class="p-2.5 bg-amber-50 text-amber-600 rounded-xl"><i data-lucide="camera" class="w-5 h-5"></i></div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between col-span-2 md:col-span-1">
+                <div>
+                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Verified</p>
+                    <h3 class="text-2xl font-extrabold text-emerald-600 mt-0.5" id="kpiVerified">0</h3>
+                </div>
+                <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl"><i data-lucide="badge-check" class="w-5 h-5"></i></div>
+            </div>
+        </section>
+
+        <!-- Auto-Populating Filter Bar -->
+        <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
+                <div class="lg:col-span-2 relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="adminSearch" oninput="renderAdmin()" placeholder="Search Name, Consumer No, App No, Serial..." class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500">
+                </div>
+                <select id="filterSubDiv" onchange="renderAdmin()" class="px-2.5 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none">
+                    <option value="">All Sub-Divisions</option>
+                </select>
+                <select id="filterCapacity" onchange="renderAdmin()" class="px-2.5 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none">
+                    <option value="">All Capacities</option>
+                </select>
+                <select id="filterInvMake" onchange="renderAdmin()" class="px-2.5 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none">
+                    <option value="">All Inverter Makes</option>
+                </select>
+                <select id="filterTech" onchange="renderAdmin()" class="px-2.5 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none">
+                    <option value="">All Technicians</option>
+                </select>
+                <select id="filterStatus" onchange="renderAdmin()" class="px-2.5 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none">
+                    <option value="">All Status</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- Bulk Assign Bar -->
+        <div id="bulkAssignBar" class="hidden bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-lg flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-sm">
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 font-bold" id="selectedCount">0</span>
+                <span>consumers selected</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <select id="bulkTechSelect" class="px-3 py-1.5 text-sm rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none">
+                    <option value="">Select Technician...</option>
+                </select>
+                <button onclick="applyBulkAssign()" class="px-4 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold rounded-lg transition cursor-pointer">Assign Selected</button>
+                <button onclick="clearSelection()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-sm rounded-lg transition cursor-pointer">Cancel</button>
+            </div>
+        </div>
+
+        <!-- TAB 1: TABLE & ALLOTMENT -->
+        <section id="adminTableSection" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-bold text-slate-800">Consumer Records <span id="tableRowCount" class="text-xs font-medium text-slate-500 ml-1">(0)</span></span>
+                <div class="flex items-center gap-3">
+                    <button onclick="resetAdminFilters()" class="text-xs text-slate-600 hover:text-slate-900 font-medium cursor-pointer flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset Filters</button>
+                    <button onclick="clearAllRecordsPrompt()" class="text-xs text-rose-600 hover:underline font-medium cursor-pointer">Clear All Data</button>
+                </div>
+            </div>
+
+            <!-- Clean Empty State (Zero Demo Data) -->
+            <div id="adminEmptyState" class="p-12 text-center space-y-4">
+                <div class="w-16 h-16 mx-auto bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center">
+                    <i data-lucide="file-spreadsheet" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">No Consumer Data Uploaded Yet</h3>
+                    <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">Upload your real Excel file (<b>.xlsx</b> or <b>.xls</b>) to automatically populate the table, filter dropdowns, and technician allotment panel.</p>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <button onclick="document.getElementById('excelFileInput').click()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="file-up" class="w-4 h-4"></i> Upload Excel File
+                    </button>
+                    <button onclick="openTechManagerModal()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold rounded-xl flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i> Add Technicians
+                    </button>
+                </div>
+            </div>
+
+            <div id="adminTableWrapper" class="hidden overflow-x-auto table-scroll">
+                <table class="w-full text-left border-collapse whitespace-nowrap">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
+                            <th class="px-3 py-3 text-center"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)" class="w-4 h-4 rounded accent-amber-500 cursor-pointer"></th>
+                            <th class="px-3 py-3">Consumer &amp; App Info</th>
+                            <th class="px-3 py-3">Sub-Div / Address</th>
+                            <th class="px-3 py-3 text-center">Cap (kW)</th>
+                            <th class="px-3 py-3 text-center">Panels</th>
+                            <th class="px-3 py-3">Assigned Technician</th>
+                            <th class="px-3 py-3">Field Status</th>
+                            <th class="px-3 py-3">Inverter &amp; Serial</th>
+                            <th class="px-3 py-3 text-center">Photos</th>
+                            <th class="px-3 py-3 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTableBody" class="divide-y divide-slate-200/70 text-sm"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 2: PHOTO GALLERY -->
+        <section id="adminGallerySection" class="hidden space-y-5">
+            <div id="galleryGrid" class="space-y-5"></div>
+            <div id="galleryEmpty" class="hidden bg-white rounded-2xl p-12 text-center border border-dashed border-slate-300">
+                <i data-lucide="image-off" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                <h3 class="text-base font-semibold text-slate-700">No Photos Uploaded Yet</h3>
+                <p class="text-sm text-slate-500 mt-1">Once technicians capture Inverter and Panel photos, they will appear here organized by consumer.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- ============================================================ -->
+    <!-- 4. TECHNICIAN FIELD VIEW (Mobile-First, No Admin Access)     -->
+    <!-- ============================================================ -->
+    <main id="techView" class="hidden flex-1 max-w-2xl w-full mx-auto px-4 py-5 space-y-4">
+        <!-- Welcome Banner -->
+        <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-4 shadow-md flex items-center justify-between">
+            <div>
+                <p class="text-[11px] uppercase tracking-wider text-amber-400 font-bold">Technician Field Portal</p>
+                <h2 class="text-lg font-bold mt-0.5" id="techWelcomeName">Technician</h2>
+                <p class="text-xs text-slate-300" id="techTaskSummary">0 allotted tasks</p>
+            </div>
+            <div class="p-3 bg-white/10 rounded-xl"><i data-lucide="map-pin" class="w-6 h-6 text-amber-400"></i></div>
+        </div>
+
+        <!-- Status Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            <button onclick="setTechFilter('All')" id="techPillAll" class="px-4 py-2 rounded-full text-xs font-bold bg-slate-900 text-white shrink-0 transition cursor-pointer">All</button>
+            <button onclick="setTechFilter('Pending')" id="techPillPending" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 shrink-0 transition cursor-pointer">Pending</button>
+            <button onclick="setTechFilter('Rejected')" id="techPillRejected" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-rose-700 border border-rose-200 shrink-0 transition cursor-pointer">Needs Re-upload</button>
+            <button onclick="setTechFilter('Submitted')" id="techPillSubmitted" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-amber-700 border border-amber-200 shrink-0 transition cursor-pointer">Submitted</button>
+            <button onclick="setTechFilter('Verified')" id="techPillVerified" class="px-4 py-2 rounded-full text-xs font-bold bg-white text-emerald-700 border border-emerald-200 shrink-0 transition cursor-pointer">Verified</button>
+        </div>
+
+        <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="techSearch" oninput="renderTechView()" placeholder="Search consumer name, number, or address..." class="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-slate-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+        </div>
+
+        <div id="techCardList" class="space-y-3 pb-10"></div>
+    </main>
+
+    <!-- ============================================================ -->
+    <!-- 5. FIELD UPDATE / DETAIL MODAL (Shared Tech & Admin Edit)    -->
+    <!-- ============================================================ -->
+    <div id="fieldUpdateModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl max-w-2xl w-full max-h-[94vh] flex flex-col overflow-hidden">
+            <!-- Header -->
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-bold text-base" id="fuModalTitle">Update Inverter &amp; Panel Data</h3>
+                    <p class="text-xs text-amber-300" id="fuConsumerSubtitle">Consumer Info</p>
+                </div>
+                <button onclick="closeModal('fieldUpdateModal')" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <!-- Scrollable Body -->
+            <div class="p-5 overflow-y-auto space-y-5 text-sm">
+                <input type="hidden" id="fuRecordId">
+
+                <!-- Rejection Alert -->
+                <div id="fuRejectBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl text-xs">
+                    <p class="font-bold flex items-center gap-1.5"><i data-lucide="alert-triangle" class="w-4 h-4"></i> Admin Remark:</p>
+                    <p id="fuRejectText" class="mt-1"></p>
+                </div>
+
+                <!-- OPTIONAL LIVE GPS STAMP TOGGLE (OFF BY DEFAULT) -->
+                <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold text-slate-900">Auto-stamp Live GPS (Lat/Long/Accuracy/Area)</p>
+                        <p class="text-[11px] text-slate-600 mt-0.5"><b>OFF (Default):</b> Photos load 100% RAW &amp; unmodified (ideal for GPS Map Camera app).<br><b>ON:</b> Stamps clean GPS strip at bottom of newly captured photos.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input type="checkbox" id="fuAutoStampToggle" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                    </label>
+                </div>
+
+                <!-- LIVE GPS LOCATION DETECTOR -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                            <i data-lucide="crosshair" class="w-4 h-4 text-blue-600"></i>
+                            GPS Location Details
+                        </span>
+                        <button type="button" onclick="detectGPSLocation()" id="btnDetectGps" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                            <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i> Detect GPS Location
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="text-[10px] font-semibold text-slate-500 uppercase">Latitude</label>
+                            <input type="text" id="fuLat" placeholder="Lat" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-mono">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-semibold text-slate-500 uppercase">Longitude</label>
+                            <input type="text" id="fuLng" placeholder="Long" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-mono">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-semibold text-slate-500 uppercase">Accuracy (m)</label>
+                            <input type="text" id="fuAccuracy" placeholder="± m" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-mono">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-semibold text-slate-500 uppercase">Detected Area / Address</label>
+                        <input type="text" id="fuArea" placeholder="Auto-detected area name..." class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg">
+                    </div>
+                    <p id="gpsStatusMsg" class="text-[11px] text-slate-500">Tap "Detect GPS Location" to auto-fill coordinates &amp; area name.</p>
+                </div>
+
+                <!-- INVERTER DETAILS & SEPARATE INVERTER PHOTO -->
+                <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                        <i data-lucide="cpu" class="w-4 h-4 text-amber-600"></i> Inverter Details &amp; Photo
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Inverter Make *</label>
+                            <input type="text" id="fuInvMake" list="invMakeSuggestions" placeholder="e.g. Luminous, Growatt" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+                            <datalist id="invMakeSuggestions">
+                                <option value="Luminous"><option value="Fronius"><option value="Growatt"><option value="Solis"><option value="Sungrow"><option value="Microtek"><option value="Havells"><option value="UTL Solar"><option value="Polycab">
+                            </datalist>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Inverter Type</label>
+                            <select id="fuInvType" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white focus:outline-none">
+                                <option value="On-Grid">On-Grid</option>
+                                <option value="Hybrid">Hybrid</option>
+                                <option value="Micro">Micro</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Inverter Capacity (kW)</label>
+                            <input type="number" step="0.1" id="fuInvCap" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Inverter Qty</label>
+                            <input type="number" min="1" id="fuInvQty" value="1" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Inverter Serial Number *</label>
+                        <input type="text" id="fuInvSerial" placeholder="Enter Inverter Serial No" class="w-full px-3 py-2 border border-slate-300 rounded-xl uppercase font-mono focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+                    </div>
+
+                    <!-- Inverter Photo Slot -->
+                    <div id="inverterPhotoSlot" class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2.5"></div>
+                </div>
+
+                <!-- DYNAMIC PANELS: SERIAL NO + SEPARATE PHOTO FOR EACH PANEL -->
+                <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                            <i data-lucide="layout-grid" class="w-4 h-4 text-emerald-600"></i> Solar Panels (Serial No &amp; Separate Photo)
+                        </h4>
+                        <div class="flex items-center gap-1.5 bg-slate-100 rounded-xl p-1 border border-slate-200">
+                            <button type="button" onclick="adjustPanelCount(-1)" class="w-7 h-7 rounded-lg bg-white hover:bg-slate-200 text-slate-800 font-bold flex items-center justify-center shadow-sm cursor-pointer">-</button>
+                            <span id="fuPanelCountBadge" class="px-2.5 text-xs font-extrabold text-slate-900">1</span>
+                            <button type="button" onclick="adjustPanelCount(1)" class="w-7 h-7 rounded-lg bg-white hover:bg-slate-200 text-slate-800 font-bold flex items-center justify-center shadow-sm cursor-pointer">+</button>
+                        </div>
+                    </div>
+
+                    <div id="fuPanelsContainer" class="space-y-3">
+                        <!-- Dynamically generated Panel 1 ... N rows -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                <button onclick="closeModal('fieldUpdateModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-xl transition cursor-pointer">Cancel</button>
+                <button onclick="submitFieldUpdate()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+                    <i data-lucide="save" class="w-4 h-4"></i> Save &amp; Submit Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 6. TECHNICIAN MANAGER MODAL (Admin Only)                     -->
+    <!-- ============================================================ -->
+    <div id="techManagerModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="users" class="w-5 h-5 text-amber-400"></i> Manage Technicians</h3>
+                <button onclick="closeModal('techManagerModal')" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input type="text" id="newTechName" placeholder="Name" class="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none">
+                    <input type="text" id="newTechPhone" placeholder="ID / Mobile" class="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none">
+                    <input type="text" id="newTechPin" placeholder="PIN (e.g. 1234)" value="1234" class="px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none">
+                </div>
+                <button onclick="addTechnician()" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm rounded-xl cursor-pointer">+ Add Technician</button>
+                <ul id="techManagerList" class="divide-y divide-slate-200 border border-slate-200 rounded-xl max-h-60 overflow-y-auto"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 7. ADMIN SETTINGS MODAL (Change Admin PIN)                   -->
+    <!-- ============================================================ -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="settings" class="w-5 h-5 text-amber-400"></i> Admin Settings</h3>
+                <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">New Admin PIN / Password</label>
+                    <input type="password" id="newAdminPinInput" placeholder="Enter new Admin PIN" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+                </div>
+                <button onclick="saveAdminPin()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl cursor-pointer">Update Admin PIN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 8. FULL PHOTO LIGHTBOX MODAL                                 -->
+    <!-- ============================================================ -->
+    <div id="lightboxModal" class="hidden fixed inset-0 z-[60] modal-backdrop flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden">
+            <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+                <h4 class="font-bold text-sm" id="lbTitle">Photo Preview</h4>
+                <button onclick="closeModal('lightboxModal')" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-3 bg-slate-100 flex justify-center">
+                <img id="lbImage" class="max-h-[72vh] w-auto rounded-xl object-contain" alt="Full Photo">
+            </div>
+            <div class="px-4 py-3 bg-white border-t border-slate-200 flex items-center justify-between">
+                <span id="lbMeta" class="text-xs text-slate-500 font-mono"></span>
+                <button id="lbDownloadBtn" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="download" class="w-4 h-4"></i> Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[70] hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2.5 border border-slate-700">
+        <i data-lucide="info" class="w-4 h-4 text-amber-400"></i>
+        <span id="toastMsg">Message</span>
+    </div>
+
+    <script>
+        // ============================================================
+        // STATE & STORAGE KEYS (Zero Demo Data)
+        // ============================================================
+        const KEY_RECORDS = 'pmsg_v3_records';
+        const KEY_TECHS = 'pmsg_v3_techs';
+        const KEY_ADMIN_PIN = 'pmsg_v3_admin_pin';
+        const KEY_SESSION = 'pmsg_v3_session';
+
+        let records = [];
+        let technicians = []; // { name, phone, pin }
+        let adminPin = 'admin123';
+        let session = null; // { role: 'admin' | 'tech', techPhone?: string, techName?: string }
+
+        let currentAdminTab = 'table';
+        let techFilterStatus = 'All';
+        let selectedIds = new Set();
+
+        // Temporary working state inside Field Update Modal
+        let editingPanels = []; // array of { serial: '', photoDataUrl: '' }
+        let editingInverterPhoto = '';
+
+        // ============================================================
+        // INITIALIZATION
+        // ============================================================
+        window.onload = function () {
+            loadState();
+            applySessionUI();
+            lucide.createIcons();
+        };
+
+        function loadState() {
+            try {
+                const sRec = localStorage.getItem(KEY_RECORDS);
+                records = sRec ? JSON.parse(sRec) : [];
+                const sTech = localStorage.getItem(KEY_TECHS);
+                technicians = sTech ? JSON.parse(sTech) : [];
+                adminPin = localStorage.getItem(KEY_ADMIN_PIN) || 'admin123';
+                const sSess = localStorage.getItem(KEY_SESSION);
+                session = sSess ? JSON.parse(sSess) : null;
+            } catch (e) {
+                records = [];
+                technicians = [];
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem(KEY_TECHS, JSON.stringify(technicians));
+            localStorage.setItem(KEY_ADMIN_PIN, adminPin);
+            try {
+                localStorage.setItem(KEY_RECORDS, JSON.stringify(records));
+            } catch (e) {
+                showToast('Browser storage full! Please export Excel/ZIP.');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // ============================================================
+        // LOGIN & STRICT ROLE SEPARATION
+        // ============================================================
+        function switchLoginTab(tab) {
+            const isAdmin = tab === 'admin';
+            document.getElementById('loginTabAdmin').className = isAdmin
+                ? 'py-2.5 text-sm font-bold rounded-xl bg-white text-slate-900 shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5'
+                : 'py-2.5 text-sm font-bold rounded-xl text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5';
+            document.getElementById('loginTabTech').className = !isAdmin
+                ? 'py-2.5 text-sm font-bold rounded-xl bg-white text-slate-900 shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5'
+                : 'py-2.5 text-sm font-bold rounded-xl text-slate-500 hover:text-slate-800 transition cursor-pointer flex items-center justify-center gap-1.5';
+            document.getElementById('adminLoginForm').classList.toggle('hidden', !isAdmin);
+            document.getElementById('techLoginForm').classList.toggle('hidden', isAdmin);
+            lucide.createIcons();
+        }
+
+        function handleAdminLogin() {
+            const pin = document.getElementById('adminPinInput').value.trim();
+            if (pin !== adminPin) {
+                showToast('Incorrect Admin PIN.');
+                return;
+            }
+            session = { role: 'admin' };
+            localStorage.setItem(KEY_SESSION, JSON.stringify(session));
+            document.getElementById('adminPinInput').value = '';
+            applySessionUI();
+            showToast('Logged in as Admin.');
+        }
+
+        function handleTechLogin() {
+            const id = document.getElementById('techIdInput').value.trim();
+            const pin = document.getElementById('techPinInput').value.trim();
+            if (!id || !pin) return showToast('Enter Technician ID/Mobile and PIN.');
+
+            const tech = technicians.find(t =>
+                (t.phone && t.phone.toLowerCase() === id.toLowerCase()) ||
+                t.name.toLowerCase() === id.toLowerCase()
+            );
+            if (!tech || tech.pin !== pin) {
+                return showToast('Invalid Technician ID/Mobile or PIN.');
+            }
+            session = { role: 'tech', techName: tech.name, techPhone: tech.phone };
+            localStorage.setItem(KEY_SESSION, JSON.stringify(session));
+            document.getElementById('techPinInput').value = '';
+            applySessionUI();
+            showToast(`Welcome, ${tech.name}`);
+        }
+
+        function logout() {
+            session = null;
+            localStorage.removeItem(KEY_SESSION);
+            applySessionUI();
+        }
+
+        function applySessionUI() {
+            const gate = document.getElementById('loginGate');
+            const header = document.getElementById('appHeader');
+            const adminView = document.getElementById('adminView');
+            const techView = document.getElementById('techView');
+            const settingsBtn = document.getElementById('btnAdminSettings');
+            const badge = document.getElementById('headerRoleBadge');
+            const sub = document.getElementById('headerSubText');
+
+            if (!session) {
+                gate.classList.remove('hidden');
+                header.classList.add('hidden');
+                adminView.classList.add('hidden');
+                techView.classList.add('hidden');
+                return;
+            }
+
+            gate.classList.add('hidden');
+            header.classList.remove('hidden');
+
+            if (session.role === 'admin') {
+                adminView.classList.remove('hidden');
+                techView.classList.add('hidden');
+                settingsBtn.classList.remove('hidden');
+                badge.textContent = 'ADMIN';
+                sub.textContent = 'Direct Excel Sync • Full Control';
+                populateDropdowns();
+                renderAdmin();
+            } else {
+                // STRICT: Technician CANNOT see Admin View or Settings
+                adminView.classList.add('hidden');
+                techView.classList.remove('hidden');
+                settingsBtn.classList.add('hidden');
+                badge.textContent = 'TECHNICIAN';
+                sub.textContent = `${session.techName} • Field Updates`;
+                document.getElementById('techWelcomeName').textContent = session.techName;
+                renderTechView();
+            }
+            lucide.createIcons();
+        }
+
+        // ============================================================
+        // SETTINGS & TECHNICIAN MANAGER
+        // ============================================================
+        function openSettingsModal() {
+            document.getElementById('newAdminPinInput').value = '';
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function saveAdminPin() {
+            const val = document.getElementById('newAdminPinInput').value.trim();
+            if (val.length < 4) return showToast('PIN must be at least 4 characters.');
+            adminPin = val;
+            saveState();
+            closeModal('settingsModal');
+            showToast('Admin PIN updated successfully.');
+        }
+
+        function openTechManagerModal() {
+            renderTechManagerList();
+            document.getElementById('techManagerModal').classList.remove('hidden');
+        }
+
+        function renderTechManagerList() {
+            const ul = document.getElementById('techManagerList');
+            if (technicians.length === 0) {
+                ul.innerHTML = `<li class="p-4 text-center text-xs text-slate-400">No technicians added yet.</li>`;
+                return;
+            }
+            ul.innerHTML = technicians.map((t, i) => `
+                <li class="px-4 py-2.5 flex items-center justify-between text-xs">
+                    <div>
+                        <p class="font-bold text-slate-800">${t.name}</p>
+                        <p class="text-slate-500 font-mono">ID/Phone: ${t.phone} &bull; PIN: ${t.pin}</p>
+                    </div>
+                    <button onclick="removeTechnician(${i})" class="text-rose-600 font-semibold hover:underline cursor-pointer">Remove</button>
+                </li>
+            `).join('');
+        }
+
+        function addTechnician() {
+            const name = document.getElementById('newTechName').value.trim();
+            const phone = document.getElementById('newTechPhone').value.trim();
+            const pin = document.getElementById('newTechPin').value.trim() || '1234';
+            if (!name || !phone) return showToast('Enter both Name and ID/Mobile.');
+            if (technicians.some(t => t.phone === phone || t.name.toLowerCase() === name.toLowerCase())) {
+                return showToast('Technician already exists.');
+            }
+            technicians.push({ name, phone, pin });
+            document.getElementById('newTechName').value = '';
+            document.getElementById('newTechPhone').value = '';
+            saveState();
+            renderTechManagerList();
+            populateDropdowns();
+            renderAdmin();
+            showToast(`Added technician: ${name}`);
+        }
+
+        function removeTechnician(i) {
+            technicians.splice(i, 1);
+            saveState();
+            renderTechManagerList();
+            populateDropdowns();
+            renderAdmin();
+        }
+
+        // ============================================================
+        // AUTO-POPULATING DROPDOWNS FROM UPLOADED EXCEL DATA
+        // ============================================================
+        function populateSelect(id, label, values) {
+            const sel = document.getElementById(id);
+            const prev = sel.value;
+            sel.innerHTML = `<option value="">${label}</option>` +
+                values.map(v => `<option value="${v}">${v}</option>`).join('');
+            if (values.includes(prev)) sel.value = prev;
+        }
+
+        function populateDropdowns() {
+            const subDivs = [...new Set(records.map(r => r.subDivision).filter(Boolean))].sort();
+            const caps = [...new Set(records.map(r => r.capacity).filter(v => v !== '' && v != null))].sort((a, b) => Number(a) - Number(b));
+            const invMakes = [...new Set(records.map(r => r.invMake).filter(Boolean))].sort();
+            const statuses = [...new Set(records.map(r => r.fieldStatus).filter(Boolean))].sort();
+            const techNames = technicians.map(t => t.name);
+
+            populateSelect('filterSubDiv', 'All Sub-Divisions', subDivs);
+            populateSelect('filterCapacity', 'All Capacities (kW)', caps.map(String));
+            populateSelect('filterInvMake', 'All Inverter Makes', invMakes);
+            populateSelect('filterStatus', 'All Status', statuses);
+
+            const fTech = document.getElementById('filterTech');
+            const prevT = fTech.value;
+            fTech.innerHTML = `<option value="">All Technicians</option><option value="__UNASSIGNED__">Unassigned</option>` +
+                techNames.map(t => `<option value="${t}">${t}</option>`).join('');
+            fTech.value = prevT;
+
+            const bulkSel = document.getElementById('bulkTechSelect');
+            bulkSel.innerHTML = `<option value="">Select Technician...</option>` +
+                techNames.map(t => `<option value="${t}">${t}</option>`).join('');
+        }
+
+        // ============================================================
+        // EXCEL IMPORT & EXPORT (SheetJS)
+        // ============================================================
+        function handleExcelImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const sheet = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+                    if (rows.length === 0) return showToast('Excel sheet is empty.');
+
+                    const getVal = (obj, keys) => {
+                        const objKeys = Object.keys(obj);
+                        for (const k of keys) {
+                            const found = objKeys.find(ok => ok.toLowerCase().replace(/[^a-z0-9]/g, '').includes(k));
+                            if (found !== undefined && obj[found] !== '') return String(obj[found]).trim();
+                        }
+                        return '';
+                    };
+
+                    const imported = rows.map((row, idx) => {
+                        // Extract existing Panel Sl No 1, 2, ... columns if present
+                        const panels = [];
+                        Object.keys(row).forEach(k => {
+                            if (/panel.*(sl|serial)/i.test(k) || /pv.*(sl|serial)/i.test(k)) {
+                                const val = String(row[k] || '').trim();
+                                if (val) panels.push({ serial: val, photoDataUrl: '' });
+                            }
+                        });
+                        const rawCount = parseInt(getVal(row, ['noofpanel', 'panelcount', 'panelqty', 'quantityofpv', 'pvqty'])) || panels.length || 1;
+                        while (panels.length < rawCount) panels.push({ serial: '', photoDataUrl: '' });
+
+                        const capRaw = parseFloat(getVal(row, ['capacity', 'kw'])) || 3;
+                        const assignedRaw = getVal(row, ['technician', 'allottedto', 'assigned']);
+                        if (assignedRaw && !technicians.some(t => t.name.toLowerCase() === assignedRaw.toLowerCase())) {
+                            technicians.push({ name: assignedRaw, phone: assignedRaw, pin: '1234' });
+                        }
+
+                        return {
+                            id: 'REC-' + Date.now() + '-' + idx,
+                            appNo: getVal(row, ['applicationno', 'appno']) || `APP-${idx + 1}`,
+                            appDate: getVal(row, ['applicationdate', 'appdate', 'date']),
+                            subDivision: getVal(row, ['subdivision', 'subdiv']) || 'N/A',
+                            consumerNo: getVal(row, ['consumerno', 'consumernumber', 'ca']),
+                            consumerName: getVal(row, ['consumername', 'name']) || 'Unknown',
+                            mobile: getVal(row, ['mobile', 'phone', 'contact']),
+                            address: getVal(row, ['address', 'village', 'location']),
+                            capacity: capRaw,
+                            invMake: getVal(row, ['invertermake', 'make']),
+                            invType: getVal(row, ['invertertype', 'type']) || 'On-Grid',
+                            invCap: parseFloat(getVal(row, ['invertercapacity', 'invcap'])) || capRaw,
+                            invQty: parseInt(getVal(row, ['inverterqty', 'quantityofinverter'])) || 1,
+                            invSerial: getVal(row, ['inverterserial', 'invserial', 'invertersl']),
+                            inverterPhoto: '',
+                            panels: panels,
+                            assignedTech: assignedRaw,
+                            fieldStatus: getVal(row, ['fieldstatus', 'status']) || 'Pending',
+                            gpsLat: getVal(row, ['lat', 'latitude']),
+                            gpsLng: getVal(row, ['lng', 'long', 'longitude']),
+                            gpsAccuracy: getVal(row, ['accuracy']),
+                            gpsArea: getVal(row, ['area', 'gpsarea']),
+                            submittedAt: '',
+                            adminRemark: ''
+                        };
+                    });
+
+                    records = [...records, ...imported];
+                    saveState();
+                    populateDropdowns();
+                    renderAdmin();
+                    showToast(`Imported ${imported.length} records from Excel!`);
+                } catch (err) {
+                    showToast('Failed to read Excel file. Check format.');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            event.target.value = '';
+        }
+
+        function exportUpdatedExcel() {
+            if (records.length === 0) return showToast('No data to export.');
+            const maxPanels = Math.max(1, ...records.map(r => (r.panels || []).length));
+
+            const exportRows = records.map(r => {
+                const row = {
+                    'Application No': r.appNo,
+                    'Application Date': r.appDate,
+                    'Sub-Division': r.subDivision,
+                    'Consumer Number': r.consumerNo,
+                    'Consumer Name': r.consumerName,
+                    'Mobile No': r.mobile,
+                    'Address': r.address,
+                    'Capacity (kW)': r.capacity,
+                    'Assigned Technician': r.assignedTech,
+                    'Field Status': r.fieldStatus,
+                    'Inverter Make': r.invMake,
+                    'Inverter Type': r.invType,
+                    'Inverter Capacity (kW)': r.invCap,
+                    'Inverter Qty': r.invQty,
+                    'Inverter Serial No': r.invSerial,
+                    'Inverter Photo Uploaded': r.inverterPhoto ? 'Yes' : 'No',
+                    'No of Panels': (r.panels || []).length,
+                    'GPS Latitude': r.gpsLat,
+                    'GPS Longitude': r.gpsLng,
+                    'GPS Accuracy (m)': r.gpsAccuracy,
+                    'GPS Area': r.gpsArea,
+                    'Submitted At': r.submittedAt
+                };
+                for (let i = 0; i < maxPanels; i++) {
+                    const p = (r.panels || [])[i];
+                    row[`Panel Sl No ${i + 1}`] = p ? p.serial : '';
+                    row[`Panel ${i + 1} Photo`] = p && p.photoDataUrl ? 'Yes' : 'No';
+                }
+                return row;
+            });
+
+            const ws = XLSX.utils.json_to_sheet(exportRows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Solar_Data');
+            XLSX.writeFile(wb, `PM_SuryaGhar_Updated_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            showToast('Excel (.xlsx) exported successfully!');
+        }
+
+        // ============================================================
+        // ADMIN PANEL RENDERING
+        // ============================================================
+        function setAdminTab(tab) {
+            currentAdminTab = tab;
+            document.getElementById('adminTableSection').classList.toggle('hidden', tab !== 'table');
+            document.getElementById('adminGallerySection').classList.toggle('hidden', tab !== 'gallery');
+            document.getElementById('tabTable').className = tab === 'table'
+                ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white flex items-center gap-2 transition cursor-pointer'
+                : 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-2 transition cursor-pointer';
+            document.getElementById('tabGallery').className = tab === 'gallery'
+                ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white flex items-center gap-2 transition cursor-pointer'
+                : 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center gap-2 transition cursor-pointer';
+            renderAdmin();
+        }
+
+        function getFilteredAdminRecords() {
+            const q = document.getElementById('adminSearch').value.trim().toLowerCase();
+            const sub = document.getElementById('filterSubDiv').value;
+            const cap = document.getElementById('filterCapacity').value;
+            const make = document.getElementById('filterInvMake').value;
+            const tech = document.getElementById('filterTech').value;
+            const st = document.getElementById('filterStatus').value;
+
+            return records.filter(r => {
+                if (q) {
+                    const panelText = (r.panels || []).map(p => p.serial).join(' ');
+                    const hay = `${r.consumerName} ${r.consumerNo} ${r.appNo} ${r.mobile} ${r.invSerial} ${panelText} ${r.address}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                if (sub && r.subDivision !== sub) return false;
+                if (cap && String(r.capacity) !== cap) return false;
+                if (make && r.invMake !== make) return false;
+                if (tech === '__UNASSIGNED__' && r.assignedTech) return false;
+                if (tech && tech !== '__UNASSIGNED__' && r.assignedTech !== tech) return false;
+                if (st && r.fieldStatus !== st) return false;
+                return true;
+            });
+        }
+
+        function resetAdminFilters() {
+            ['adminSearch', 'filterSubDiv', 'filterCapacity', 'filterInvMake', 'filterTech', 'filterStatus'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            renderAdmin();
+        }
+
+        function clearAllRecordsPrompt() {
+            if (records.length === 0) return;
+            records = [];
+            selectedIds.clear();
+            saveState();
+            populateDropdowns();
+            renderAdmin();
+            showToast('All consumer data cleared.');
+        }
+
+        function countRecordPhotos(r) {
+            let c = r.inverterPhoto ? 1 : 0;
+            (r.panels || []).forEach(p => { if (p.photoDataUrl) c++; });
+            return c;
+        }
+
+        function getStatusBadge(status) {
+            const map = {
+                'Pending': 'bg-slate-100 text-slate-700 border-slate-200',
+                'Submitted': 'bg-amber-100 text-amber-800 border-amber-200',
+                'Verified': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                'Rejected': 'bg-rose-100 text-rose-800 border-rose-200'
+            };
+            const cls = map[status] || map['Pending'];
+            return `<span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full border ${cls}">${status || 'Pending'}</span>`;
+        }
+
+        function renderAdmin() {
+            const totalPhotos = records.reduce((sum, r) => sum + countRecordPhotos(r), 0);
+            document.getElementById('kpiTotal').textContent = records.length;
+            document.getElementById('kpiAllotted').textContent = records.filter(r => r.assignedTech).length;
+            document.getElementById('kpiPending').textContent = records.filter(r => r.fieldStatus === 'Pending' || r.fieldStatus === 'Rejected').length;
+            document.getElementById('kpiSubmitted').textContent = records.filter(r => r.fieldStatus === 'Submitted').length;
+            document.getElementById('kpiVerified').textContent = records.filter(r => r.fieldStatus === 'Verified').length;
+            document.getElementById('galleryCountBadge').textContent = totalPhotos;
+
+            const emptyState = document.getElementById('adminEmptyState');
+            const tableWrap = document.getElementById('adminTableWrapper');
+            if (records.length === 0) {
+                emptyState.classList.remove('hidden');
+                tableWrap.classList.add('hidden');
+                document.getElementById('tableRowCount').textContent = '(0)';
+                document.getElementById('galleryGrid').innerHTML = '';
+                document.getElementById('galleryEmpty').classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+            emptyState.classList.add('hidden');
+            tableWrap.classList.remove('hidden');
+
+            const filtered = getFilteredAdminRecords();
+            document.getElementById('tableRowCount').textContent = `(${filtered.length})`;
+
+            // Render Table Rows
+            const tbody = document.getElementById('adminTableBody');
+            tbody.innerHTML = filtered.length === 0
+                ? `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">No matching records found.</td></tr>`
+                : filtered.map(r => {
+                    const pCount = (r.panels || []).length;
+                    const photoCount = countRecordPhotos(r);
+                    return `
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="px-3 py-3 text-center">
+                                <input type="checkbox" ${selectedIds.has(r.id) ? 'checked' : ''} onchange="toggleRowSelect('${r.id}', this)" class="w-4 h-4 rounded accent-amber-500 cursor-pointer">
+                            </td>
+                            <td class="px-3 py-3">
+                                <div class="font-bold text-slate-900">${r.consumerName}</div>
+                                <div class="text-xs text-slate-500 font-mono">${r.consumerNo} &bull; ${r.appNo}</div>
+                            </td>
+                            <td class="px-3 py-3">
+                                <div class="text-xs font-semibold text-slate-700">${r.subDivision}</div>
+                                <div class="text-[11px] text-slate-500 max-w-[160px] truncate">${r.address}</div>
+                            </td>
+                            <td class="px-3 py-3 text-center font-bold text-amber-600">${r.capacity} kW</td>
+                            <td class="px-3 py-3 text-center text-xs font-bold text-slate-700">${pCount}</td>
+                            <td class="px-3 py-3">
+                                <select onchange="assignTechSingle('${r.id}', this.value)" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white font-medium cursor-pointer">
+                                    <option value="">-- Unassigned --</option>
+                                    ${technicians.map(t => `<option value="${t.name}" ${r.assignedTech === t.name ? 'selected' : ''}>${t.name}</option>`).join('')}
+                                </select>
+                            </td>
+                            <td class="px-3 py-3">${getStatusBadge(r.fieldStatus)}</td>
+                            <td class="px-3 py-3">
+                                ${r.invSerial ? `<div class="text-xs font-bold text-slate-800">${r.invMake || '-'}</div><div class="text-[11px] font-mono text-slate-600">${r.invSerial}</div>` : `<span class="text-xs text-slate-400 italic">Pending</span>`}
+                            </td>
+                            <td class="px-3 py-3 text-center">
+                                <span class="px-2 py-0.5 text-xs font-bold rounded-full ${photoCount > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-400'}">${photoCount} / ${pCount + 1}</span>
+                            </td>
+                            <td class="px-3 py-3 text-center">
+                                <div class="flex items-center justify-center gap-1.5">
+                                    <button onclick="openFieldUpdateModal('${r.id}')" title="View / Edit Details & Photos" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer">Edit / View</button>
+                                    ${photoCount > 0 ? `
+                                        <button onclick="verifyRecord('${r.id}')" title="Approve / Verify" class="p-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-700 cursor-pointer"><i data-lucide="check" class="w-3.5 h-3.5"></i></button>
+                                        <button onclick="rejectRecord('${r.id}')" title="Reject" class="p-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 cursor-pointer"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                                    ` : ''}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+            // Render Photo Gallery (Grouped by Consumer: Inverter + Every Panel)
+            const withAnyPhoto = filtered.filter(r => countRecordPhotos(r) > 0);
+            const grid = document.getElementById('galleryGrid');
+            const gEmpty = document.getElementById('galleryEmpty');
+            if (withAnyPhoto.length === 0) {
+                grid.innerHTML = '';
+                gEmpty.classList.remove('hidden');
+            } else {
+                gEmpty.classList.add('hidden');
+                grid.innerHTML = withAnyPhoto.map(r => `
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="font-bold text-slate-900 text-sm">${r.consumerName}</h4>
+                                <p class="text-xs text-slate-500 font-mono">${r.consumerNo} &bull; ${r.appNo} &bull; Tech: ${r.assignedTech || '-'}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${getStatusBadge(r.fieldStatus)}
+                                <button onclick="rejectRecord('${r.id}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-lg cursor-pointer">Reject</button>
+                                <button onclick="verifyRecord('${r.id}')" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg cursor-pointer">Verify</button>
+                            </div>
+                        </div>
+                        <div class="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                            ${r.inverterPhoto ? renderGalleryThumb(r, 'Inverter', r.invSerial || 'N/A', r.inverterPhoto, `${cleanName(r.consumerNo)}_${cleanName(r.appNo)}_Inverter.jpg`) : ''}
+                            ${(r.panels || []).map((p, idx) => p.photoDataUrl ? renderGalleryThumb(r, `Panel ${idx + 1}`, p.serial || 'No Serial', p.photoDataUrl, `${cleanName(r.consumerNo)}_${cleanName(r.appNo)}_Panel${idx + 1}.jpg`) : '').join('')}
+                        </div>
+                        ${r.gpsLat ? `<div class="px-4 py-2 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-600 font-mono">GPS: ${r.gpsLat}, ${r.gpsLng} (±${r.gpsAccuracy || '?'}m) &bull; ${r.gpsArea || ''}</div>` : ''}
+                    </div>
+                `).join('');
+            }
+
+            updateBulkBar();
+            lucide.createIcons();
+        }
+
+        function renderGalleryThumb(r, label, serial, dataUrl, filename) {
+            return `
+                <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 flex flex-col">
+                    <div class="relative cursor-pointer" onclick="openLightbox('${label} - ${r.consumerName}', '${serial}', '${filename}', '${dataUrl}')">
+                        <img src="${dataUrl}" class="w-full h-32 object-cover" alt="${label}">
+                        <span class="absolute top-1.5 left-1.5 px-2 py-0.5 bg-slate-900/80 text-white text-[10px] font-bold rounded-md">${label}</span>
+                    </div>
+                    <div class="p-2 space-y-1.5 flex-1 flex flex-col justify-between">
+                        <p class="text-[11px] font-mono text-slate-700 truncate" title="${serial}">S/N: <b>${serial}</b></p>
+                        <button onclick="downloadDataUrl('${dataUrl}', '${filename}')" class="w-full py-1 bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold rounded-lg flex items-center justify-center gap-1 cursor-pointer">
+                            <i data-lucide="download" class="w-3 h-3"></i> Download
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openLightbox(title, serial, filename, dataUrl) {
+            document.getElementById('lbTitle').textContent = title;
+            document.getElementById('lbMeta').textContent = `Serial: ${serial} | File: ${filename}`;
+            document.getElementById('lbImage').src = dataUrl;
+            document.getElementById('lbDownloadBtn').onclick = () => downloadDataUrl(dataUrl, filename);
+            document.getElementById('lightboxModal').classList.remove('hidden');
+        }
+
+        // Allotment & Actions
+        function assignTechSingle(id, techName) {
+            const r = records.find(x => x.id === id);
+            if (!r) return;
+            r.assignedTech = techName;
+            saveState();
+            renderAdmin();
+            showToast(techName ? `Assigned to ${techName}` : 'Unassigned');
+        }
+
+        function toggleRowSelect(id, cb) {
+            if (cb.checked) selectedIds.add(id); else selectedIds.delete(id);
+            updateBulkBar();
+        }
+
+        function toggleSelectAll(master) {
+            getFilteredAdminRecords().forEach(r => master.checked ? selectedIds.add(r.id) : selectedIds.delete(r.id));
+            renderAdmin();
+        }
+
+        function updateBulkBar() {
+            document.getElementById('selectedCount').textContent = selectedIds.size;
+            document.getElementById('bulkAssignBar').classList.toggle('hidden', selectedIds.size === 0);
+        }
+
+        function clearSelection() {
+            selectedIds.clear();
+            document.getElementById('selectAllCheckbox').checked = false;
+            renderAdmin();
+        }
+
+        function applyBulkAssign() {
+            const tech = document.getElementById('bulkTechSelect').value;
+            if (!tech) return showToast('Select a technician first.');
+            records.forEach(r => { if (selectedIds.has(r.id)) r.assignedTech = tech; });
+            saveState();
+            clearSelection();
+            showToast(`Assigned selected consumers to ${tech}`);
+        }
+
+        function verifyRecord(id) {
+            const r = records.find(x => x.id === id);
+            if (!r) return;
+            r.fieldStatus = 'Verified';
+            r.adminRemark = '';
+            saveState();
+            renderAdmin();
+            showToast(`Verified ${r.consumerName}`);
+        }
+
+        function rejectRecord(id) {
+            const r = records.find(x => x.id === id);
+            if (!r) return;
+            const remark = prompt('Enter reason for rejection / re-upload:', 'Please re-upload clearer photo.');
+            if (remark === null) return;
+            r.fieldStatus = 'Rejected';
+            r.adminRemark = remark;
+            saveState();
+            renderAdmin();
+            showToast(`Sent back to technician.`);
+        }
+
+        // ============================================================
+        // TECHNICIAN VIEW
+        // ============================================================
+        function setTechFilter(status) {
+            techFilterStatus = status;
+            ['All', 'Pending', 'Rejected', 'Submitted', 'Verified'].forEach(s => {
+                document.getElementById(`techPill${s}`).className = s === status
+                    ? 'px-4 py-2 rounded-full text-xs font-bold bg-slate-900 text-white shrink-0 transition cursor-pointer'
+                    : 'px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 shrink-0 transition cursor-pointer';
+            });
+            renderTechView();
+        }
+
+        function renderTechView() {
+            const q = document.getElementById('techSearch').value.trim().toLowerCase();
+            const myTasks = records.filter(r => r.assignedTech && r.assignedTech.toLowerCase() === session.techName.toLowerCase());
+            const pendingCount = myTasks.filter(x => x.fieldStatus === 'Pending' || x.fieldStatus === 'Rejected').length;
+            document.getElementById('techTaskSummary').textContent = `${myTasks.length} allotted • ${pendingCount} pending`;
+
+            const filtered = myTasks.filter(r => {
+                if (techFilterStatus !== 'All' && r.fieldStatus !== techFilterStatus) return false;
+                if (q) {
+                    const hay = `${r.consumerName} ${r.consumerNo} ${r.appNo} ${r.address}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            const container = document.getElementById('techCardList');
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 text-sm text-slate-500">No allotted tasks found in this filter.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(r => {
+                const pCount = (r.panels || []).length;
+                const photoCount = countRecordPhotos(r);
+                return `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base">${r.consumerName}</h3>
+                                <p class="text-xs text-slate-500 font-mono">${r.consumerNo} &bull; ${r.capacity} kW &bull; ${pCount} Panels</p>
+                            </div>
+                            ${getStatusBadge(r.fieldStatus)}
+                        </div>
+                        <p class="text-xs text-slate-600 flex items-start gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5"></i> ${r.address}, ${r.subDivision}</p>
+                        ${r.fieldStatus === 'Rejected' && r.adminRemark ? `<div class="bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 rounded-xl text-xs"><b>Remark:</b> ${r.adminRemark}</div>` : ''}
+                        <div class="flex items-center justify-between text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
+                            <span class="text-slate-500">Photos Uploaded:</span>
+                            <b class="text-emerald-700">${photoCount} / ${pCount + 1} (Inverter + ${pCount} Panels)</b>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            ${r.mobile ? `<a href="tel:${r.mobile}" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl flex items-center gap-1.5"><i data-lucide="phone-call" class="w-4 h-4 text-emerald-600"></i> Call</a>` : ''}
+                            <button onclick="openFieldUpdateModal('${r.id}')" class="flex-1 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+                                <i data-lucide="camera" class="w-4 h-4"></i> Open Inverter &amp; Panel Photos
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // ============================================================
+        // FIELD UPDATE MODAL: RAW PHOTOS + OPTIONAL LIVE GPS STAMP
+        // ============================================================
+        function openFieldUpdateModal(id) {
+            const r = records.find(x => x.id === id);
+            if (!r) return;
+
+            document.getElementById('fuRecordId').value = r.id;
+            document.getElementById('fuConsumerSubtitle').textContent = `${r.consumerName} • ${r.consumerNo} • ${r.appNo}`;
+            document.getElementById('fuAutoStampToggle').checked = false; // OFF by default (RAW photo mode)
+
+            const rBanner = document.getElementById('fuRejectBanner');
+            if (r.fieldStatus === 'Rejected' && r.adminRemark) {
+                rBanner.classList.remove('hidden');
+                document.getElementById('fuRejectText').textContent = r.adminRemark;
+            } else {
+                rBanner.classList.add('hidden');
+            }
+
+            document.getElementById('fuInvMake').value = r.invMake || '';
+            document.getElementById('fuInvType').value = r.invType || 'On-Grid';
+            document.getElementById('fuInvCap').value = r.invCap || r.capacity || 3;
+            document.getElementById('fuInvQty').value = r.invQty || 1;
+            document.getElementById('fuInvSerial').value = r.invSerial || '';
+            document.getElementById('fuLat').value = r.gpsLat || '';
+            document.getElementById('fuLng').value = r.gpsLng || '';
+            document.getElementById('fuAccuracy').value = r.gpsAccuracy || '';
+            document.getElementById('fuArea').value = r.gpsArea || '';
+            document.getElementById('gpsStatusMsg').textContent = 'Tap "Detect GPS Location" to auto-fill coordinates & area name.';
+
+            editingInverterPhoto = r.inverterPhoto || '';
+            editingPanels = (r.panels && r.panels.length > 0)
+                ? r.panels.map(p => ({ serial: p.serial || '', photoDataUrl: p.photoDataUrl || '' }))
+                : [{ serial: '', photoDataUrl: '' }];
+
+            renderInverterPhotoSlot();
+            renderPanelSlots();
+            document.getElementById('fieldUpdateModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function renderPhotoSlotHTML(type, index, dataUrl, label) {
+            const safeId = `${type}_${index}`;
+            return `
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-700">${label}</span>
+                        <div class="flex items-center gap-1.5">
+                            <label class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold rounded-lg cursor-pointer flex items-center gap-1">
+                                📷 Camera / GPS App
+                                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleSlotPhoto(event, '${type}', ${index})">
+                            </label>
+                            <label class="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-[11px] font-bold rounded-lg cursor-pointer flex items-center gap-1">
+                                🖼️ Gallery
+                                <input type="file" accept="image/*" class="hidden" onchange="handleSlotPhoto(event, '${type}', ${index})">
+                            </label>
+                        </div>
+                    </div>
+                    ${dataUrl ? `
+                        <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-white">
+                            <img src="${dataUrl}" class="w-full max-h-48 object-contain bg-slate-100" alt="${label}">
+                            <button type="button" onclick="removeSlotPhoto('${type}', ${index})" class="absolute top-2 right-2 px-2 py-1 bg-rose-600 text-white text-[10px] font-bold rounded-lg shadow cursor-pointer">Remove</button>
+                        </div>
+                    ` : `<div id="empty_${safeId}" class="text-[11px] text-slate-400 italic py-2 text-center bg-white rounded-lg border border-dashed border-slate-300">No photo selected</div>`}
+                </div>
+            `;
+        }
+
+        function renderInverterPhotoSlot() {
+            document.getElementById('inverterPhotoSlot').innerHTML =
+                renderPhotoSlotHTML('inverter', 0, editingInverterPhoto, 'Inverter Photo (RAW / As-is)');
+            lucide.createIcons();
+        }
+
+        function renderPanelSlots() {
+            document.getElementById('fuPanelCountBadge').textContent = editingPanels.length;
+            const container = document.getElementById('fuPanelsContainer');
+            container.innerHTML = editingPanels.map((p, idx) => `
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-1 bg-emerald-600 text-white text-[11px] font-bold rounded-lg shrink-0">Panel ${idx + 1}</span>
+                        <input type="text" value="${p.serial}" oninput="editingPanels[${idx}].serial = this.value.toUpperCase()" placeholder="Panel Sl No ${idx + 1}" class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg uppercase font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                    </div>
+                    ${renderPhotoSlotHTML('panel', idx, p.photoDataUrl, `Panel ${idx + 1} Photo`)}
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function adjustPanelCount(delta) {
+            const next = editingPanels.length + delta;
+            if (next < 1 || next > 50) return;
+            if (delta > 0) editingPanels.push({ serial: '', photoDataUrl: '' });
+            else editingPanels.pop();
+            renderPanelSlots();
+        }
+
+        function removeSlotPhoto(type, index) {
+            if (type === 'inverter') {
+                editingInverterPhoto = '';
+                renderInverterPhotoSlot();
+            } else {
+                editingPanels[index].photoDataUrl = '';
+                renderPanelSlots();
+            }
+        }
+
+        // Live GPS Detection + OpenStreetMap Nominatim Reverse Geocoding
+        async function detectGPSLocation() {
+            const msg = document.getElementById('gpsStatusMsg');
+            const btn = document.getElementById('btnDetectGps');
+            if (!navigator.geolocation) {
+                msg.textContent = 'Geolocation not supported by this browser.';
+                return null;
+            }
+            msg.textContent = 'Detecting live mobile GPS location...';
+            btn.disabled = true;
+
+            return new Promise((resolve) => {
+                navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                        const lat = pos.coords.latitude.toFixed(6);
+                        const lng = pos.coords.longitude.toFixed(6);
+                        const acc = Math.round(pos.coords.accuracy);
+                        document.getElementById('fuLat').value = lat;
+                        document.getElementById('fuLng').value = lng;
+                        document.getElementById('fuAccuracy').value = acc;
+
+                        let area = `${lat}, ${lng}`;
+                        try {
+                            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+                            if (res.ok) {
+                                const json = await res.json();
+                                area = json.display_name || area;
+                            }
+                        } catch (e) {}
+                        document.getElementById('fuArea').value = area;
+                        msg.innerHTML = `<span class="text-emerald-700 font-semibold">GPS Detected (±${acc}m) &amp; Area loaded!</span>`;
+                        btn.disabled = false;
+                        resolve({ lat, lng, acc, area });
+                    },
+                    (err) => {
+                        msg.innerHTML = `<span class="text-rose-600">GPS Error: ${err.message}</span>`;
+                        btn.disabled = false;
+                        resolve(null);
+                    },
+                    { enableHighAccuracy: true, timeout: 12000 }
+                );
+            });
+        }
+
+        async function handleSlotPhoto(event, type, index) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const autoStamp = document.getElementById('fuAutoStampToggle').checked;
+
+            const reader = new FileReader();
+            reader.onload = async function (e) {
+                const rawDataUrl = e.target.result;
+                let finalDataUrl = rawDataUrl;
+
+                if (autoStamp) {
+                    // Optional GPS strip only when toggle is ON
+                    let lat = document.getElementById('fuLat').value.trim();
+                    let lng = document.getElementById('fuLng').value.trim();
+                    let acc = document.getElementById('fuAccuracy').value.trim();
+                    let area = document.getElementById('fuArea').value.trim();
+
+                    if (!lat || !lng) {
+                        const detected = await detectGPSLocation();
+                        if (detected) {
+                            lat = detected.lat; lng = detected.lng; acc = detected.acc; area = detected.area;
+                        }
+                    }
+                    finalDataUrl = await stampOptionalGPSStrip(rawDataUrl, lat, lng, acc, area);
+                }
+
+                if (type === 'inverter') {
+                    editingInverterPhoto = finalDataUrl;
+                    renderInverterPhotoSlot();
+                } else {
+                    editingPanels[index].photoDataUrl = finalDataUrl;
+                    renderPanelSlots();
+                }
+                showToast(autoStamp ? 'Photo loaded with GPS strip.' : 'RAW photo loaded unmodified.');
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function stampOptionalGPSStrip(dataUrl, lat, lng, acc, area) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const MAX_W = 1280;
+                    const scale = img.width > MAX_W ? MAX_W / img.width : 1;
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    const barH = Math.max(70, Math.round(canvas.height * 0.11));
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+                    ctx.fillRect(0, canvas.height - barH, canvas.width, barH);
+
+                    const fs = Math.max(13, Math.round(canvas.width * 0.02));
+                    const pad = Math.round(canvas.width * 0.025);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `bold ${fs}px Inter, Arial, sans-serif`;
+                    ctx.fillText(`Lat: ${lat || 'N/A'}  Long: ${lng || 'N/A'}  Acc: ±${acc || '?'}m`, pad, canvas.height - barH + fs + 10);
+
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.font = `${Math.max(11, Math.round(fs * 0.85))}px Inter, Arial, sans-serif`;
+                    const shortArea = (area || '').slice(0, 85);
+                    ctx.fillText(`${shortArea}  |  ${new Date().toLocaleString('en-IN')}`, pad, canvas.height - barH + fs * 2 + 18);
+
+                    resolve(canvas.toDataURL('image/jpeg', 0.85));
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        function submitFieldUpdate() {
+            const id = document.getElementById('fuRecordId').value;
+            const r = records.find(x => x.id === id);
+            if (!r) return;
+
+            r.invMake = document.getElementById('fuInvMake').value.trim();
+            r.invType = document.getElementById('fuInvType').value;
+            r.invCap = parseFloat(document.getElementById('fuInvCap').value) || r.capacity;
+            r.invQty = parseInt(document.getElementById('fuInvQty').value) || 1;
+            r.invSerial = document.getElementById('fuInvSerial').value.trim().toUpperCase();
+            r.gpsLat = document.getElementById('fuLat').value.trim();
+            r.gpsLng = document.getElementById('fuLng').value.trim();
+            r.gpsAccuracy = document.getElementById('fuAccuracy').value.trim();
+            r.gpsArea = document.getElementById('fuArea').value.trim();
+            r.inverterPhoto = editingInverterPhoto;
+            r.panels = editingPanels.map(p => ({ serial: (p.serial || '').trim().toUpperCase(), photoDataUrl: p.photoDataUrl || '' }));
+            r.submittedAt = new Date().toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' });
+            if (session.role === 'tech') {
+                r.fieldStatus = 'Submitted';
+                r.adminRemark = '';
+            }
+
+            saveState();
+            closeModal('fieldUpdateModal');
+            if (session.role === 'admin') {
+                populateDropdowns();
+                renderAdmin();
+            } else {
+                renderTechView();
+            }
+            showToast('Inverter & Panel data saved successfully!');
+        }
+
+        // ============================================================
+        // DOWNLOADS: INDIVIDUAL & BULK ZIP (JSZip)
+        // ============================================================
+        function cleanName(str) {
+            return String(str || 'NA').replace(/[^a-zA-Z0-9_-]/g, '');
+        }
+
+        function downloadDataUrl(dataUrl, filename) {
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        async function downloadAllPhotosZIP() {
+            const totalPhotos = records.reduce((sum, r) => sum + countRecordPhotos(r), 0);
+            if (totalPhotos === 0) return showToast('No photos available to download.');
+
+            const btn = document.getElementById('btnDownloadZip');
+            const orig = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Packing ZIP...`;
+            lucide.createIcons();
+
+            try {
+                const zip = new JSZip();
+                const root = zip.folder('PM_SuryaGhar_Photos');
+
+                records.forEach(r => {
+                    const cNo = cleanName(r.consumerNo);
+                    const aNo = cleanName(r.appNo);
+                    if (r.inverterPhoto) {
+                        const base64 = r.inverterPhoto.split(',')[1];
+                        root.file(`${cNo}_${aNo}_Inverter.jpg`, base64, { base64: true });
+                    }
+                    (r.panels || []).forEach((p, idx) => {
+                        if (p.photoDataUrl) {
+                            const base64 = p.photoDataUrl.split(',')[1];
+                            root.file(`${cNo}_${aNo}_Panel${idx + 1}.jpg`, base64, { base64: true });
+                        }
+                    });
+                });
+
+                const blob = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(blob);
+                downloadDataUrl(url, `PM_SuryaGhar_All_Photos_${new Date().toISOString().slice(0, 10)}.zip`);
+                setTimeout(() => URL.revokeObjectURL(url), 2000);
+                showToast(`Downloaded ${totalPhotos} photos in ZIP!`);
+            } catch (err) {
+                showToast('Error creating ZIP file.');
+            } finally {
+                btn.innerHTML = orig;
+                lucide.createIcons();
+            }
+        }
+    </script>
+</body>
+</html>
